@@ -1,0 +1,1 @@
+"""MindMesh Gateway application package."""

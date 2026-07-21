@@ -1,0 +1,11 @@
+{
+  "name": "mindmesh-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "console:status": "echo 'The Web Console is a documented scaffold; Next.js is not installed yet.'"
+  }
+}

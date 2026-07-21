@@ -1,82 +1,96 @@
 # MindMesh
 
-Multi-Agent Memory Platform powered by PowerMem
+MindMesh is a multi-tenant memory and experience platform for Codex, Claude Code, OpenClaw, and other software agents. It provides a governed platform boundary around PowerMem: the Gateway owns identity, tenant isolation, authorization, policy, audit, and context budgets, while PowerMem remains responsible for memory extraction, consolidation, decay, hybrid retrieval, and experience learning.
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+> Status: **v0.1 starter repository**. The repository currently contains architecture contracts, a minimal Gateway health endpoint, provider interfaces, local infrastructure definitions, and verification entry points. It does not yet contain the control-plane schema, production authentication, a working Web Console, or a bundled PowerMem deployment.
 
-## 概述
+## Architecture
 
-MindMesh 是一个强大的多智能体记忆平台，由 PowerMem 技术驱动。该平台为 AI 系统提供高效的分布式记忆管理能力，支持多个智能体之间的协作和信息共享。
+```mermaid
+flowchart LR
+    A[Codex / Claude Code / OpenClaw] --> B[CLI and Agent Adapters]
+    C[Web Console] --> G[MindMesh Gateway]
+    B --> G
+    G -->|authenticated tenant context| P[MemoryProvider]
+    P --> PM[PowerMem]
+    G --> PG[(PostgreSQL 17)]
+    G --> R[(Redis)]
+    G --> S[(RustFS / S3)]
+    PM -->|memory and experience operations| P
+    G -->|authorized Context Pack| A
+```
 
-## ✨ 主要特性
+- **MindMesh Gateway**: authentication, tenant isolation, RBAC, MCP, policy, audit, and context budgeting.
+- **PowerMem**: memory extraction, consolidation, decay, hybrid retrieval, and experience learning. It is not the platform control plane.
+- **PostgreSQL 17**: source of truth for platform metadata and control-plane records.
+- **Redis**: queues, cache, locks, working memory, and rate limiting.
+- **RustFS / S3**: raw conversations, evidence, tool outputs, traces, Skill packages, and exports.
+- **Web Console, CLI, and adapters**: operator and Agent access through the Gateway only.
 
-- 🧠 **多智能体架构** - 支持多个 AI 智能体的并行运作与协作
-- 💾 **高效的记忆存储** - 基于 PowerMem 的优化存储引擎
-- 🔄 **智能体间通信** - 实现智能体之间的信息同步与交互
-- ⚡ **高性能** - 优化的数据结构和查询性能
-- 🔐 **数据隔离** - 支持智能体级别的数据隔离和权限管理
-- 📊 **可观测性** - 提供详细的监控和日志功能
+## Quick start
 
-## 快速开始
+Prerequisites:
 
-### 前置要求
-
-- [具体要求信息]
-
-### 安装
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
+- Docker with Compose (only for local infrastructure)
+- Node.js 22+ and pnpm (reserved for the Console scaffold)
 
 ```bash
-# 克隆仓库
-git clone https://github.com/javaDer/mindmesh.git
-cd mindmesh
-
-# 安装依赖
-# [安装命令]
-
-# 运行
-# [运行命令]
+cp .env.example .env
+uv sync
+make verify
+make dev-up
+make gateway
 ```
 
-### 基本使用
+The local Compose passwords are development-only. Configure `POWERMEM_BASE_URL` to an independently deployed PowerMem endpoint; this repository intentionally does not guess an image or deployment procedure.
 
-```python
-# 示例代码
-# [基本使用示例]
+## Repository structure
+
+```text
+apps/          Gateway, worker, Console, and CLI entry points
+packages/      Domain and provider boundaries shared by applications
+integrations/  Agent-specific adapters
+skills/        Project-local Agent workflow Skills
+docs/          Product, architecture, UI/UX, decisions, and task capsules
+tests/         Unit, integration, contract, and acceptance tests
 ```
 
-## 架构
+## Loop Engineering
 
-MindMesh 采用模块化设计，主要组件包括：
+Work follows a bounded feedback loop:
 
-- **记忆模块** - 核心记忆存储和检索引擎
-- **智能体管理** - 智能体的生命周期管理
-- **通信层** - 智能体间的消息传递
-- **持久化层** - 数据的持久化存储
+```text
+Observe → Plan → Execute → Verify → Review → Record → Decide
+```
 
-## 文档
+Every task must define acceptance criteria and verification. Automated repair stops after three failed attempts and reports verified facts, excluded hypotheses, the current blocker, and a recommended human checkpoint. See [AGENTS.md](AGENTS.md) for the completion contract.
 
-- [详细文档](docs/) - 完整的项目文档
-- [API 参考](docs/api.md) - API 详细参考
+## Security boundaries
 
-## 贡献指南
+- Never trust client-supplied `tenant_id`, `user_id`, or `agent_id`; derive identity from API Key, OAuth, Service Account, or MCP authentication.
+- External Agents cannot access PowerMem directly.
+- Every tenant-owned record and object path carries a tenant boundary.
+- Recall results receive a second platform authorization check before context is returned.
+- Skills are never published automatically without human approval.
+- Tests and isolation rules must not be weakened to make CI pass.
 
-欢迎提交 Issue 和 Pull Request！
+See [System Design](docs/architecture/SYSTEM_DESIGN.md) and [Security Policy](SECURITY.md) for the full baseline.
 
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
+## Roadmap
 
-## 许可证
+1. Control-plane schema for Tenant, User, Agent, Project, Membership, and Service Account.
+2. Authentication-derived request context, RBAC, and audit trail.
+3. PowerMem provider adapter and contract tests.
+4. Context Pack construction and policy enforcement.
+5. Agent adapters, CLI workflows, and an operational Web Console.
+6. Skill review, packaging, and governed publication.
 
-此项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件
+## Contributing
 
-## 联系方式
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening a change.
 
-- 项目主页: [GitHub](https://github.com/javaDer/mindmesh)
-- 提交 Issue: [GitHub Issues](https://github.com/javaDer/mindmesh/issues)
+## License
 
----
-
-**注意**: 此为示例 README，请根据实际项目内容进行定制和完善。
+MindMesh is available under the [MIT License](LICENSE).
